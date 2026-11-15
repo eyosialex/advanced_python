@@ -1,5 +1,6 @@
 import numpy as num
-
+import pandas as pd
+import matplotlib.pyplot as plt
 data=num.array(
     [
     [2],
@@ -13,17 +14,25 @@ data=num.array(
 )
 episol=1.5
 min_sample=3
-def region_query(data,index_point,episol):
-  distance=num.linalg(data-data[index_point],index=-1)
-  neighbor=num.where(distance<episol)
-  return neighbor
+def region_query(data, point_index, eps):
+
+    # Calculate distance from the selected point
+    # to every other point
+    distances = num.linalg.norm(
+        data - data[point_index],
+        axis=1
+    )
+
+    # Return indices of points inside epsilon radius
+    neighbors = num.where(distances <= eps)[0]
+
+    return neighbors
 def expand_cluster(data, labels, visited,
                    point_index, neighbors,
                    cluster_id, eps, min_samples):
 
     # Assign the starting point to this cluster
     labels[point_index] = cluster_id
-
     # Create a list of points that need examination
     seeds = list(neighbors)
 
@@ -119,3 +128,38 @@ def dbscan(data, eps, min_samples):
             )
 
     return labels
+labels = dbscan(data, episol, min_sample)
+
+
+# STEP 6: Display results
+
+result = pd.DataFrame({
+    "Student": ["A", "B", "C", "D", "E", "F", "G"],
+    "Score": data.flatten(),
+    "Cluster": labels
+})
+
+print(result)
+
+
+# STEP 7: Visualize the results
+
+plt.scatter(
+    data[:, 0],
+    num.zeros(len(data)),
+    c=labels,
+    cmap="viridis",
+    s=150
+)
+
+for i, student in enumerate(["A", "B", "C", "D", "E", "F", "G"]):
+
+    plt.annotate(
+        student,
+        (data[i, 0], 0.02)
+    )
+
+plt.title("DBSCAN Implemented from Scratch")
+plt.xlabel("Exam Score")
+plt.yticks([])
+plt.show()
