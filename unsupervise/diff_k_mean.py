@@ -16,7 +16,7 @@ data = np.array([
 wcss = []
 silhouette_scores = []
 
-k_values = range(2, 6)
+k_values = range(2, 9)
 
 for k in k_values:
 
