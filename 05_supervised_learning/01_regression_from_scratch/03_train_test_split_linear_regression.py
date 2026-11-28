@@ -1,64 +1,78 @@
+"""Step 5.1.3: Train/Test Split, Feature Scaling, and Gradient Descent Linear Regression.
+
+Demonstrates an end-to-end supervised regression workflow from scratch:
+1. Generate synthetic house price data: `price = 30 + 15 * house_size + 2 * room_no`
+2. Shuffle and split into 80% training and 20% testing sets
+3. Standardize features using ONLY training mean & std (to avoid data leakage)
+4. Optimize parameters `beta` with Batch Gradient Descent
+5. Evaluate generalization on the unseen test set via Train vs. Test MSE
+"""
+
 import numpy as np
-rng=np.random.default_rng(42)
-house_size=rng.uniform(30,300,100)
-room_no=rng.integers(1,6,100)
-price=(30+15*house_size+
-       2*room_no)
-y=price.reshape(100,1)
-print (y)
-x=np.column_stack((np.ones(len(y)),house_size,room_no))
-indices=rng.permutation(len(y))
-train_size=int(0.8*len(y))
-test_size=len(y)-train_size
 
-train_index=indices[:train_size]
-test_index=indices[train_size:]
+# 1. Create reproducible synthetic dataset
+rng = np.random.default_rng(42)
+n_samples = 100
+house_size = rng.uniform(30, 300, n_samples)
+room_no = rng.integers(1, 6, n_samples)
 
-x_train=x[train_index].copy()
-y_train=y[train_index].copy()
+price = 30 + 15 * house_size + 2 * room_no
+y = price.reshape(-1, 1)
 
-x_test=x[test_index].copy()
-y_test=y[test_index].copy()
+# Design matrix: [1, house_size, room_no]
+X = np.column_stack((np.ones(n_samples), house_size, room_no))
 
+# 2. Random 80/20 train-test split
+indices = rng.permutation(n_samples)
+train_size = int(0.8 * n_samples)
+test_size = n_samples - train_size
 
+train_idx = indices[:train_size]
+test_idx = indices[train_size:]
 
+X_train, y_train = X[train_idx].copy(), y[train_idx].copy()
+X_test, y_test = X[test_idx].copy(), y[test_idx].copy()
 
-mu = x_train[:, 1:].mean(axis=0)
-sigma = x_train[:, 1:].std(axis=0)
+# 3. Standardize feature columns (skip column 0, which is the intercept)
+# Important: fit mean/std on X_train only, then apply the same transform to X_test.
+mu = X_train[:, 1:].mean(axis=0)
+sigma = X_train[:, 1:].std(axis=0)
+sigma[sigma == 0] = 1.0
 
-sigma[sigma == 0] = 1
+X_train[:, 1:] = (X_train[:, 1:] - mu) / sigma
+X_test[:, 1:] = (X_test[:, 1:] - mu) / sigma
 
-x_train[:, 1:] = (x_train[:, 1:] - mu) / sigma
-x_test[:, 1:] = (x_test[:, 1:] - mu) / sigma
-sigma[sigma == 0] = 1
-alpha =0.0001
-beta=np.zeros((x_train.shape[1],1))
-epoch=3000
-for i in range ( epoch):
-    x_pre=x_train @beta
-    error =x_pre-y_train
-    gradient=(2/len(y_train))*x_train.T @error
-    beta=beta-alpha*gradient
-x_pre=x_train @ beta
-train_mse=np.mean((x_pre-y_train)**2)
+# 4. Train with Batch Gradient Descent
+learning_rate = 0.05
+epochs = 1000
+beta = np.zeros((X_train.shape[1], 1))
 
-test_pre=x_test @ beta
-test_mse=np.mean((test_pre-y_test)**2)
+for _ in range(epochs):
+    y_pred_train = X_train @ beta
+    error = y_pred_train - y_train
+    gradient = (2.0 / len(y_train)) * (X_train.T @ error)
+    beta -= learning_rate * gradient
 
-print("train size" ,train_size)
-print("test size:" ,test_size)
+# 5. Evaluate on training and unseen test sets
+train_pred = X_train @ beta
+test_pred = X_test @ beta
+
+train_mse = np.mean((train_pred - y_train) ** 2)
+test_mse = np.mean((test_pred - y_test) ** 2)
+
+print(f"Train size: {train_size}, Test size: {test_size}")
 print("\nMatrix shapes:")
-print("X_train:", x_train.shape)
-print("y_train:", y_train.shape)
-print("X_test:", x_test.shape)
-print("y_test:", y_test.shape)
-print("beta:", beta.shape)
-print("test predictions:", test_pre.shape)
+print("  X_train:", X_train.shape, "| y_train:", y_train.shape)
+print("  X_test: ", X_test.shape,  "| y_test: ", y_test.shape)
+print("  beta:   ", beta.shape)
 
-print("\nLearned parameters:")
-print(beta)
-
-print("\nTraining MSE:",train_mse)
-print("Testing MSE:", test_mse)
-
-
+# Convert scaled parameters back to original feature units for verification
+orig_weights = beta[1:, 0] / sigma
+orig_intercept = beta[0, 0] - np.dot(mu / sigma, beta[1:, 0])
+print("\nLearned parameters (standardized space):", beta.ravel())
+print(
+    f"Recovered original-scale formula: "
+    f"price = {orig_intercept:.2f} + {orig_weights[0]:.2f}*size + {orig_weights[1]:.2f}*rooms"
+)
+print(f"\nTraining MSE: {train_mse:.6e}")
+print(f"Testing MSE:  {test_mse:.6e}")

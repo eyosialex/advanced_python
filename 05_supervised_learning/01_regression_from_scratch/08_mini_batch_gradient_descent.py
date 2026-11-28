@@ -1,26 +1,48 @@
+"""Step 5.1.8: Mini-Batch Gradient Descent for Linear Regression.
+
+Mini-Batch Gradient Descent balances Batch GD (stable, slower per step) and
+SGD (noisy, fast per step) by computing gradients on small batches of size `B`:
+    gradient = (2 / len(X_batch)) * X_batch.T @ (X_batch @ beta - y_batch)
+"""
+
 import numpy as np
+
+rng = np.random.default_rng(42)
+
 X = np.array([
     [1, 2, 7, 1],
     [1, 4, 8, 2],
     [1, 6, 7, 3],
-    [1, 8, 9, 4]
-], )
-y = np.array([60, 75, 85, 95])
-x1=X.shape[0]
-y1=X.shape[1]
-epoch=1000
-min_batch=2
-a=0.001
-beta=np.zeros(y1)
-start=0
-for i in range(epoch):
-    for start in range (0,x1,min_batch):
-        end=min(start+min_batch,x1 )
-        x_in=X[start:end]
-        y_out=y[start:end]
-        y_pre=x_in@beta
-        error=y_pre-y_out
-        gradient_descent=(2/min_batch)*x_in.T@error
-        beta=beta-a*gradient_descent
+    [1, 8, 9, 4],
+], dtype=float)
+y = np.array([60, 75, 85, 95], dtype=float)
 
-print ( "parametres are : ",beta)
+n_samples, n_features = X.shape
+epochs = 2000
+batch_size = 2
+learning_rate = 0.001
+beta = np.zeros(n_features)
+
+for _ in range(epochs):
+    # Shuffle samples at the start of every epoch before slicing mini-batches
+    perm = rng.permutation(n_samples)
+    X_shuffled = X[perm]
+    y_shuffled = y[perm]
+
+    for start in range(0, n_samples, batch_size):
+        end = min(start + batch_size, n_samples)
+        X_batch = X_shuffled[start:end]
+        y_batch = y_shuffled[start:end]
+
+        y_pred_batch = X_batch @ beta
+        error_batch = y_pred_batch - y_batch
+        gradient = (2.0 / len(X_batch)) * (X_batch.T @ error_batch)
+        beta = beta - learning_rate * gradient
+
+final_pred = X @ beta
+mse = np.mean((y - final_pred) ** 2)
+
+print("Learned parameters (Mini-Batch GD):", beta)
+print("Actual targets (y):                ", y)
+print("Predicted values:                  ", final_pred)
+print(f"Final Training MSE:                 {mse:.6f}")

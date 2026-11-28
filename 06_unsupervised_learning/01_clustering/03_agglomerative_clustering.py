@@ -1,71 +1,55 @@
+"""Step 6.1.3: Agglomerative (Bottom-Up) Hierarchical Clustering & Dendrogram.
 
+Bottom-up hierarchical clustering starts with each point as its own cluster
+and iteratively merges the two closest clusters using `average` linkage and
+Euclidean distance until `n_clusters=2` remain (or all merge into 1 tree in
+the dendrogram).
+"""
+
+import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
-import matplotlib.pyplot as plt
-
-from sklearn.cluster import AgglomerativeClustering
 from scipy.cluster.hierarchy import dendrogram, linkage
+from sklearn.cluster import AgglomerativeClustering
 
-# Step 1: Create the dataset
-data = np.array([
-    [2],
-    [5],
-    [9],
-    [10]
-])
+# 1. Create a 1D student exam score dataset
+students = ["A", "B", "C", "D"]
+data = np.array([[2], [5], [9], [10]], dtype=float)
 
-# Step 2: Create the clustering model
+# 2. Fit Agglomerative Clustering with average linkage
 model = AgglomerativeClustering(
     n_clusters=2,
     metric="euclidean",
-    linkage="average"
+    linkage="average",
 )
-
-# Step 3: Train the model and predict clusters
 labels = model.fit_predict(data)
 
-# Step 4: Display the results
+# 3. Display cluster assignments
 result = pd.DataFrame({
-    "Student": ["A", "B", "C", "D"],
+    "Student": students,
     "Score": data.flatten(),
-    "Cluster": labels
+    "Cluster": labels,
 })
-
+print("Agglomerative Clustering Results:")
 print(result)
 
-# Step 5: Draw the clusters
-plt.scatter(
-x=data[:,0],
-y=np.zeros(len(data)),
-c=labels,
-cmap="viridis",
-s=150
-
-)
-
-students=["A", "B", "C", "D"]
-
-
-
+# 4. Plot 1D cluster assignments
+plt.figure(figsize=(7, 3))
+plt.scatter(x=data[:, 0], y=np.zeros(len(data)), c=labels, cmap="viridis", s=150)
 for i, student in enumerate(students):
-    plt.annotate(student, (data[i, 0], 0.02))
-
-plt.title("Agglomerative Clustering")
+    plt.annotate(student, (data[i, 0], 0.015), ha="center")
+plt.title("Agglomerative Clustering (K = 2)")
 plt.xlabel("Exam Score")
 plt.yticks([])
+plt.tight_layout()
 plt.show()
 
-# Step 6: Create the dendrogram
+# 5. Build and plot the full merge hierarchy dendrogram
 linked = linkage(data, method="average", metric="euclidean")
-
 plt.figure(figsize=(8, 5))
-
-dendrogram(
-    linked,
-    labels=["A", "B", "C", "D"]
-)
-
-plt.title("Hierarchical Clustering Dendrogram")
+dendrogram(linked, labels=students)
+plt.title("Hierarchical Clustering Dendrogram (Average Linkage)")
 plt.xlabel("Students")
-plt.ylabel("Distance")
+plt.ylabel("Merge Distance")
+plt.tight_layout()
 plt.show()

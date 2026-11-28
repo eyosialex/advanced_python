@@ -1,126 +1,78 @@
+"""Step 5.3.5: Random Forest Classifier — Ensemble Bagging & Feature Subsampling.
 
-import pandas as pd
+Demonstrates how a Random Forest combines multiple Decision Trees (`n_estimators=5`):
+- Each tree is trained on a bootstrap sample (`bootstrap=True`)
+- Each split considers only a random subset of features (`max_features=2`)
+- Final prediction aggregates votes/probabilities across all trees in the forest
+"""
+
 import matplotlib.pyplot as plt
-
+import pandas as pd
 from sklearn.ensemble import RandomForestClassifier
 from sklearn.tree import plot_tree
 
-# ==================================
-# 1. Create the dataset
-# ==================================
-
+# 1. Create the loan dataset
 data = {
     "income": [5000, 6000, 2000, 3000, 7000, 2500],
     "credit_score": [750, 800, 450, 500, 720, 480],
     "existing_debt": [0, 0, 1, 1, 0, 1],
-    "loan": [
-        "Approve", "Approve", "Reject",
-        "Reject", "Approve", "Reject"
-    ]
+    "loan": ["Approve", "Approve", "Reject", "Reject", "Approve", "Reject"],
 }
-
 df = pd.DataFrame(data)
-
-# ==================================
-# 2. Separate features and target
-# ==================================
-
 X = df[["income", "credit_score", "existing_debt"]]
 y = df["loan"]
 
-# ==================================
-# 3. Create Random Forest
-# ==================================
-
+# 2. Build and train a 5-tree Random Forest
 forest = RandomForestClassifier(
     n_estimators=5,
     criterion="entropy",
     max_features=2,
     bootstrap=True,
-    random_state=42
+    random_state=42,
 )
-
-# ==================================
-# 4. Train the Random Forest
-# ==================================
-
 forest.fit(X, y)
+print("Random Forest training completed with", len(forest.estimators_), "trees!")
 
-print("Random Forest training completed!")
-
-# ==================================
-# 5. Display all Decision Trees
-# ==================================
-
+# 3. Visualize each tree in the ensemble
 for i, tree in enumerate(forest.estimators_):
-
-    plt.figure(figsize=(14, 7))
-
+    plt.figure(figsize=(10, 5))
     plot_tree(
         tree,
-        feature_names=X.columns,
-        class_names=forest.classes_,
+        feature_names=list(X.columns),
+        class_names=list(forest.classes_),
         filled=True,
-        rounded=True
+        rounded=True,
     )
-
-    plt.title(f"Decision Tree {i + 1}")
+    plt.title(f"Random Forest - Decision Tree {i + 1}")
+    plt.tight_layout()
     plt.show()
 
-# ==================================
-# 6. Inspect each tree's root question
-# ==================================
-
+# 4. Inspect each tree's root split
+print("\nRoot Split per Tree:")
 for i, tree in enumerate(forest.estimators_):
-
     feature_index = tree.tree_.feature[0]
     threshold = tree.tree_.threshold[0]
-
-    print(f"\nTree {i + 1}")
-
     if feature_index >= 0:
-        feature_name = X.columns[feature_index]
-
-        print(f"Root question: {feature_name} <= {threshold:.2f}")
-
+        print(f"  Tree {i + 1}: {X.columns[feature_index]} <= {threshold:.2f}")
     else:
-        print("Root is a leaf (no split).")
+        print(f"  Tree {i + 1}: Leaf node (no split)")
 
-# ==================================
-# 7. Predict a new customer
-# ==================================
-
+# 5. Predict on a new customer (comparing individual tree votes vs. ensemble)
 new_customer = pd.DataFrame([{
     "income": 660,
     "credit_score": 890,
-    "existing_debt": 0
+    "existing_debt": 0,
 }])
 
-# Individual tree predictions
-print("\nIndividual Tree Predictions:")
-
+print("\nIndividual Tree Predictions (predict uses integer class indices):")
 for i, tree in enumerate(forest.estimators_):
-
-    prediction = tree.predict(new_customer)
-
-    print(f"Tree {i + 1}: {prediction[0]}")
-
-# ==================================
-# 8. Final Random Forest prediction
-# ==================================
+    pred_idx = int(tree.predict(new_customer.to_numpy())[0])
+    print(f"  Tree {i + 1}: {forest.classes_[pred_idx]}")
 
 final_prediction = forest.predict(new_customer)
-
-print("\nFinal Random Forest Prediction:")
-print(final_prediction[0])
-
-# ==================================
-# 9. Prediction probabilities
-# ==================================
-
 probabilities = forest.predict_proba(new_customer)
 
-print("\nPrediction Probabilities:")
-
+print("\nFinal Random Forest Prediction (Majority Vote):", final_prediction[0])
+print("Ensemble Prediction Probabilities:")
 for class_name, probability in zip(forest.classes_, probabilities[0]):
-    print(f"{class_name}: {probability:.2%}")
+    print(f"  {class_name}: {probability:.2%}")

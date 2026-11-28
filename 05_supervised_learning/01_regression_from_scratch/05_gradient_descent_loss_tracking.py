@@ -1,29 +1,47 @@
-import numpy as np
+"""Step 5.1.5: Gradient Descent with Loss Tracking & Convergence Visualization.
+
+Records the Mean Squared Error (MSE) after every epoch of gradient descent and
+plots the loss curve so we can verify smooth optimization convergence.
+"""
+
 import matplotlib.pyplot as plt
-x = np.array([1, 2, 3, 4])
-y = np.array([2, 3, 5, 4])
-epoch=1000
-a=0.001
-loss= []
-x=np.column_stack((np.ones(x.shape[0]),x))
-n=len(y)
-beta= np.zeros(x.shape[1])
-for i in range(epoch):
+import numpy as np
 
-    y_pre=x@beta
-    error=y_pre-y
-    #calculate the gradient 
-    gradient=(2/n) *x.T @ error
-    #update the parameters 
-    beta=beta-a*gradient
-    #caculate he update pridiction 
-    y_new_pred=x@beta
+# 1. Sample 1D regression data
+x_raw = np.array([1, 2, 3, 4], dtype=float)
+y = np.array([2, 3, 5, 4], dtype=float)
 
-    loss.append(np.mean((y-y_new_pred)**2))
-print("Learned parameters:", beta)
-print("Predictions:", x @ beta)
-print("Final MSE:", loss[-1])
-plt.plot(range(1,(epoch+1)),loss)
-plt.xlabel("Number Epoch")
-plt.ylabel("Loss")
+# Add intercept column of 1s
+X = np.column_stack((np.ones(len(x_raw)), x_raw))
+n = len(y)
+
+# 2. Hyperparameters and initialization
+epochs = 1000
+learning_rate = 0.001
+beta = np.zeros(X.shape[1])
+loss_history = []
+
+# 3. Gradient descent loop tracking MSE each epoch
+for _ in range(epochs):
+    y_pred = X @ beta
+    error = y_pred - y
+    gradient = (2.0 / n) * (X.T @ error)
+    beta = beta - learning_rate * gradient
+
+    updated_pred = X @ beta
+    mse = np.mean((y - updated_pred) ** 2)
+    loss_history.append(mse)
+
+print("Learned parameters [intercept, slope]:", beta)
+print("Final predictions:", X @ beta)
+print(f"Initial MSE: {loss_history[0]:.4f} -> Final MSE: {loss_history[-1]:.4f}")
+
+# 4. Plot training loss over epochs
+plt.figure(figsize=(8, 4))
+plt.plot(range(1, epochs + 1), loss_history)
+plt.xlabel("Epoch")
+plt.ylabel("Mean Squared Error (Loss)")
+plt.title("Gradient Descent Convergence Curve")
+plt.grid(True)
+plt.tight_layout()
 plt.show()

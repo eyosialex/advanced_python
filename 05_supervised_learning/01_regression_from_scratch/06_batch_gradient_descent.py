@@ -1,21 +1,37 @@
+"""Step 5.1.6: Batch Gradient Descent for Multiple Linear Regression.
+
+Batch Gradient Descent computes the MSE gradient using ALL `n` training
+examples at every iteration:
+    gradient = (2 / n) * X^T @ (X @ beta - y)
+"""
+
 import numpy as np
-x =np.array([
+
+# Design matrix (already includes leading 1s column for the intercept)
+X = np.array([
     [1, 2, 7, 1],
     [1, 4, 8, 2],
     [1, 6, 7, 3],
-    [1, 8, 9, 4]
-])
-y = np.array([60, 75, 85, 95])
-beta=np.zeros(x.shape[1])
-a=0.001
-n=len(x)
-for epoch in range(10000):
-    y_pred=x @ beta
-    error=y_pred-y
-    gradient_desent=(2/n)* x.T @ error
-    beta=beta-a*gradient_desent
-print ( "parmeters: \n",beta)
-y_pred=x@beta
-print ( y_pred)
-mse=np.mean((y-y_pred)**2)
-print ( "MSE: ",mse)
+    [1, 8, 9, 4],
+], dtype=float)
+y = np.array([60, 75, 85, 95], dtype=float)
+
+beta = np.zeros(X.shape[1])
+learning_rate = 0.001
+epochs = 10000
+n = len(X)
+
+# Perform full-batch parameter updates
+for _ in range(epochs):
+    y_pred = X @ beta
+    error = y_pred - y
+    gradient = (2.0 / n) * (X.T @ error)
+    beta = beta - learning_rate * gradient
+
+final_pred = X @ beta
+mse = np.mean((y - final_pred) ** 2)
+
+print("Learned parameters (beta):", beta)
+print("Actual targets (y):       ", y)
+print("Predicted values:         ", final_pred)
+print(f"Final Training MSE:        {mse:.6f}")

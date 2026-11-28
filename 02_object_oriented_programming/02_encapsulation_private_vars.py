@@ -1,39 +1,41 @@
-"""
-Python Private Variables
+"""Step 2.2: OOP Encapsulation & Private Variables (`_name` vs. `__name`).
 
-Topics:
-- _name
-- __name
-- Name mangling
-- Why Python uses name mangling
+Topics covered:
+- `_name`: single-underscore convention signaling "internal use"
+- `__name`: double-underscore triggering Python name mangling (`_ClassName__name`)
+- Accessing private state safely via public getter/setter or display methods
 """
 
 
 class Person:
+    """Demonstrate single-underscore vs. double-underscore attributes."""
+
     def __init__(self, name, age):
-        # Non-public variable by convention
+        # Non-public by convention (still directly accessible, but discouraged externally)
         self._name = name
 
-        # Name-mangled variable
+        # Name-mangled private attribute (internally stored as `_Person__age`)
         self.__age = age
+
+    def get_age(self):
+        """Public accessor for the private age attribute."""
+        return self.__age
 
     def show_info(self):
         print(f"Name: {self._name}")
         print(f"Age: {self.__age}")
 
 
-person = Person("Alex", 20)
+if __name__ == "__main__":
+    person = Person("Alex", 20)
+    person.show_info()
 
-person.show_info()
+    # `_name` can be accessed, though the underscore warns it is internal
+    print("Accessing _name directly:", person._name)
 
-# _name is accessible, but it means:
-# "This is intended for internal use."
-print(person._name)
+    # `person.__age` would raise AttributeError because Python mangles it
+    # Using the public getter is the clean OOP way:
+    print("Accessing via get_age():", person.get_age())
 
-# __age cannot normally be accessed directly:
-# print(person.__age)  # AttributeError
-
-# Python changes __age internally to:
-# _Person__age
-
-print(person._Person__age)
+    # Internally, Python stores `__age` as `_Person__age` to prevent accidental subclass clashes
+    print("Name-mangled attribute (_Person__age):", person._Person__age)
